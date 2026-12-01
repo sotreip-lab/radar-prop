@@ -956,7 +956,7 @@ class Catalogo:
         return {**{k: v for k, v in o.items() if not k.startswith("_") and k not in ("hist",)},
                 "historial": o["hist"], "pub_titulo": pub_titulo(o, self.inicio), "pub_corta": pub_corta(o, self.inicio),
                 "otro_precio": o["_otros_precios"], "vsb": o["_vsb"], "renta": o["_renta"], "margen": o["_margen"],
-                "negociar": neg, "alertas_ia": o["_alertas"], "precio_falso": o["_precio_falso"],
+                "negociar": neg, "alertas_ia": o["_alertas"], "precio_falso": o["_precio_falso"], "ficha": ficha_whatsapp(o),
                 "cuota": o["_cuota"], "credito_posible": bool(o["estado_aviso"] == "activo" and o["operacion"] == "Venta"
                                                                and lineas_viv(self.credito) and precio_pesos(o, float(self.dolar.get("valor") or 0)))}
 
