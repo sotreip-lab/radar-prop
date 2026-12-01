@@ -137,7 +137,8 @@ def ver_ficha(token: str, db: Session = Depends(get_db)):
 # ------------------------------------------------------------------ Excel por plataforma
 def filas_excel(fuente: str) -> tuple[list[dict], list[dict], str]:
     cat = catalogo()
-    venta = [{**o, "precio": o["precio_publicado"]} for o in cat.data if o["fuente"] == fuente and o["operacion"] == "Venta"]
+    venta = [{**o, "precio": o["precio_publicado"], "ficha": ficha_whatsapp(o)}
+             for o in cat.data if o["fuente"] == fuente and o["operacion"] == "Venta"]
     def num(o):
         return int(o["id_externo"]) if str(o["id_externo"]).isdigit() else o["id"]
     activas = sorted((o for o in venta if o["estado_aviso"] == "activo"), key=num, reverse=True)
