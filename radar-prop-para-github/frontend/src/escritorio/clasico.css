@@ -68,6 +68,14 @@
 .clasico .c-chip.c-more{background:#eef1f5}
 .clasico .c-det td{background:#fbfcfd!important;padding:10px 14px}
 .clasico .c-det .c-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 14px;margin:6px 0 8px}
+.clasico .c-detin{position:sticky;left:14px;width:calc(var(--twv,100%) - 28px);max-width:100%;box-sizing:border-box}
+.clasico .c-det td{position:static}
+.clasico .c-modal-det{z-index:3000}
+.clasico .c-modal-det .c-box{width:980px;max-width:94vw;max-height:90vh;overflow-y:auto;overflow-x:hidden}
+.clasico .c-det-cab{display:flex;gap:8px;align-items:center;position:sticky;top:-18px;background:#fff;padding:4px 0 8px;margin-bottom:6px;border-bottom:1px solid var(--line);z-index:1}
+.clasico .c-det-cab h2{flex:1;margin:0;font-size:15px}
+.clasico .c-modal-det pre{white-space:pre-wrap;font:inherit;margin:0;color:#333}
+.clasico .c-modal-det .c-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 14px;margin:6px 0 8px}
 .clasico .c-det pre{white-space:pre-wrap;font:inherit;margin:0;color:#333;max-height:220px;overflow:auto}
 .clasico .c-tag{white-space:nowrap;display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:8px;background:#1f4e79;color:#fff;margin-left:4px}
 .clasico .c-tag.c-baja{background:#9b1c1c}
@@ -105,7 +113,7 @@
 .clasico .c-empty{padding:40px;text-align:center;color:var(--mute)}
 .clasico .c-mute{color:var(--mute)}
 .clasico .c-toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d2330;color:#fff;padding:9px 16px;border-radius:8px;display:none;z-index:20}
-.clasico .c-mapwrap{border-bottom:1px solid var(--line);padding:10px 14px;background:#fafbfc}
+.clasico .c-mapwrap{border-bottom:1px solid var(--line);padding:10px 14px;background:#fafbfc;position:relative;z-index:0;isolation:isolate}
 .clasico .c-map{height:460px;border-radius:8px;border:1px solid var(--line)}
 .clasico .c-maptools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
 .clasico .c-maptools .c-btn{padding:6px 10px}
@@ -161,3 +169,16 @@
 .clasico .c-cred-sim{display:block}
 .clasico .c-btn:disabled{opacity:.6;cursor:default}
 .clasico .c-tw td sup{font-size:9px}
+.clasico .c-cred-comp{margin-top:6px}
+.clasico .c-cred-tabla-w{max-height:340px;overflow:auto;margin-top:6px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.clasico .c-cred-tabla{border-collapse:collapse;width:100%;font-size:12px}
+.clasico .c-cred-tabla th{position:sticky;top:0;background:var(--acc);color:#fff;padding:5px 7px;text-align:left;white-space:nowrap;font-weight:600}
+.clasico .c-cred-tabla td{padding:4px 7px;border-bottom:1px solid var(--line);vertical-align:top}
+.clasico .c-cred-tabla .c-n{text-align:right;white-space:nowrap}
+.clasico .c-cred-tabla tr{cursor:pointer}
+.clasico .c-cred-tabla tr:hover td{background:#eef4fb}
+.clasico .c-cred-tabla tr.c-sel td{background:#fff3c4}
+.clasico .c-cred-tabla tr.c-noc td{color:var(--mute)}
+.clasico .c-cred-tabla .c-ok-txt{color:#166534;font-weight:700}
+.clasico .c-cred-tabla .c-no-txt{color:#991b1b}
+.clasico input::placeholder{color:#a3aab6;opacity:1}

@@ -69,7 +69,7 @@ function Panel({ mapa, cliente, setCliente }: { mapa: () => void; cliente: strin
       <input type="text" placeholder="Ej: Rosa María" value={cliente} onChange={(e) => setCliente(e.target.value)} />
       <Seg valor={f.mon} opciones={[["USD", "Dólares (USD)"], ["ARS", "Pesos ($)"]]} cambiar={(v) => cambiar("mon", v)} estilo={{ marginTop: 6 }} />
       <label className="c-f">Presupuesto {f.mon === "ARS" ? "en pesos ($)" : "USD"}</label>
-      <Num clase="c-big" valor={f.b} cambiar={(v) => cambiar("b", v)} ph={f.mon === "ARS" ? "650000" : "160000"} />
+      <Num clase="c-big" valor={f.b} cambiar={(v) => cambiar("b", v)} ph={f.mon === "ARS" ? "ej. 650000" : "ej. 160000"} />
       <Rango f={f} />
       <div className="c-row2" style={{ marginTop: 6 }}>
         <div><label className="c-f">Más baratas hasta −%</label><input type="number" min={0} max={90} value={f.pct_abajo} onChange={(e) => cambiar("pct_abajo", +e.target.value || 0)} /></div>
@@ -110,7 +110,8 @@ function Panel({ mapa, cliente, setCliente }: { mapa: () => void; cliente: strin
       <label className="c-f">Quincho / parrilla</label><Seg valor={f.parrilla} opciones={SINO} cambiar={(v) => cambiar("parrilla", v)} />
       <label className="c-f">Pileta</label><Seg valor={f.pileta} opciones={SINO} cambiar={(v) => cambiar("pileta", v)} />
       <label className="c-f">Amoblado</label><Seg valor={f.amoblado} opciones={SINO} cambiar={(v) => cambiar("amoblado", v)} />
-      <label className="c-f">Apto crédito</label><Seg valor={f.credito} opciones={[["", "No lo pidió"], ["si", "Lo necesita"]]} cambiar={(v) => cambiar("credito", v)} />
+      <label className="c-f" title="Solo aptas: el aviso, su descripción o la IA dicen que es apto crédito. Incluir sin confirmar: suma las que no dicen nada (en amarillo).">Apto crédito</label>
+      <Seg valor={f.credito} opciones={[["", "No lo pidió"], ["si", "Solo aptas"], ["si_nc", "+ sin confirmar"]]} cambiar={(v) => cambiar("credito", v)} />
       <label className="c-f" title="Cuota inicial estimada con la línea de crédito más barata para la que califica cada propiedad (BCRA), a 20 años">Cuota del crédito hasta ($ por mes)</label>
       <Num valor={f.cuota_max} cambiar={(v) => cambiar("cuota_max", v)} min={0} ph="ej. 900000" />
       <label className="c-chk"><input type="checkbox" checked={f.estrenar} onChange={(e) => cambiar("estrenar", e.target.checked)} /> Solo a estrenar / en construcción</label>
@@ -163,17 +164,45 @@ type D = Record<string, unknown> & {
   direccion: string | null; apto_credito: string | null; estado_aviso: string; id_externo: string; fuente: string;
 };
 
-function DetalleFila({ id, dolar, toast }: { id: number; dolar: number; toast: (t: string) => void }) {
+/** Detalle desplegado debajo de la fila. Ocupa solo el ancho visible de la tabla (no hay que correrse al costado). */
+function DetalleFila(p: { id: number; dolar: number; toast: (t: string) => void }) {
+  return <tr className="c-det"><td colSpan={20}><div className="c-detin"><Detalle {...p} /></div></td></tr>;
+}
+
+/** Detalle de una propiedad en una ventana (lo abre "Ver detalle" del mapa: puede no estar en la tabla). */
+function DetalleModal({ id, dolar, toast, cerrar }: { id: number; dolar: number; toast: (t: string) => void; cerrar: () => void }) {
+  const q = useQuery({ queryKey: ["propiedad", id], queryFn: () => api<D>(`/propiedades/${id}`) });
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") cerrar(); };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [cerrar]);
+  const d = q.data;
+  return (
+    <div className="c-modal c-modal-det" style={{ display: "flex" }} onClick={cerrar}>
+      <div className="c-box" role="dialog" aria-modal="true" aria-label="Detalle de la propiedad" onClick={(e) => e.stopPropagation()}>
+        <div className="c-det-cab">
+          <h2>{d ? [d.titulo, d.direccion].filter(Boolean).join(" · ") : "Detalle"}</h2>
+          {d && <a className="c-btn c-sec" href={String(d.url || "")} target="_blank" rel="noreferrer">Ver aviso</a>}
+          <button className="c-btn" onClick={cerrar} autoFocus>Cerrar</button>
+        </div>
+        <Detalle id={id} dolar={dolar} toast={toast} />
+      </div>
+    </div>
+  );
+}
+
+function Detalle({ id, dolar, toast }: { id: number; dolar: number; toast: (t: string) => void }) {
   const q = useQuery({ queryKey: ["propiedad", id], queryFn: () => api<D>(`/propiedades/${id}`) });
   const d = q.data;
-  if (!d) return <tr className="c-det"><td colSpan={20}>{q.isError ? (q.error as Error).message : "Cargando…"}</td></tr>;
+  if (!d) return <div className="c-mute">{q.isError ? (q.error as Error).message : "Cargando…"}</div>;
   const pp = d.moneda === "ARS" ? ((d.precio || 0) >= 15e6 ? d.precio : null) : d.precio && dolar ? d.precio * dolar : null;
   const kv: [string, unknown][] = [["Título", d.titulo], ["Operación", d.operacion], ["Ciudad", d.ciudad], ["Baños", d.banos], ["Estado", d.estado], ["Pileta", d.pileta],
     ["Parrilla/quincho", d.parrilla], ["Amoblado", d.amoblado || "No figura"], ["Publicación", d.pub_titulo], ["Última verificación", d.ultima_verif],
     ["Dada de baja", d.fecha_baja || "—"], ["ID", d.fuente === "BBP" ? d.id_externo : d.id]];
   const m = d.margen === "alto" ? <> · <b>margen de negociación ALTO</b></> : d.margen === "medio" ? " · margen de negociación medio" : "";
   return (
-    <tr className="c-det"><td colSpan={20}>
+    <>
       {d.estado_aviso === "activo" && d.negociar?.length > 0 && (
         <div className="c-neg-box"><div style={{ fontWeight: 700, marginBottom: 2 }}>Para negociar y asesorar{m}</div>
           {d.negociar.map(([k, v]) => <div key={k}><b>{k}:</b> {v}</div>)}</div>
@@ -183,7 +212,7 @@ function DetalleFila({ id, dolar, toast }: { id: number; dolar: number; toast: (
           <SimCredito pc precioPesos={pp} moneda={d.moneda} titulo={d.titulo} direccion={d.direccion} aptoCredito={d.apto_credito} />
         </div>
       ) : null}
-      <div style={{ display: "flex", gap: 14, alignItems: "flex-start", marginBottom: 8 }}>
+      <div style={{ display: "flex", gap: 14, alignItems: "flex-start", marginBottom: 8, flexWrap: "wrap" }}>
         <div className="c-ficha">{d.ficha}</div>
         <button className="c-btn" onClick={(e) => { e.stopPropagation(); copiar(d.ficha).then(() => toast("Ficha copiada")); }}>Copiar ficha WhatsApp</button>
       </div>
@@ -191,7 +220,7 @@ function DetalleFila({ id, dolar, toast }: { id: number; dolar: number; toast: (
       {d.ia_resumen && <div className="c-ia"><b>Análisis IA:</b> {d.ia_resumen}{d.alertas_ia.length ? <><br /><b>Alertas:</b> {d.alertas_ia.join(" · ")}</> : null}</div>}
       <pre>{d.descripcion}</pre>
       <div className="c-mute" style={{ marginTop: 6 }}>* = dato leído de la descripción · <sup>IA</sup> = dato analizado por IA (no figura en los campos oficiales de la ficha).</div>
-    </td></tr>
+    </>
   );
 }
 
@@ -234,7 +263,7 @@ function Fila({ it, i, abierta, marcada, alternarAbierta, marcar, conPresu, toas
       <td className="c-ext">{it.exterior && it.exterior !== "No figura" ? it.exterior : <span className="c-mute">No figura</span>}</td>
       <td>{(it.estacionamiento || "").startsWith("Sí") ? "Sí" : <span className="c-mute">No figura</span>}</td>
       <td>{!it.amoblado || it.amoblado === "No figura" ? <span className="c-mute">No figura</span> : it.amoblado === "Amoblado" ? <b>Sí</b> : it.amoblado === "Sin amoblar" ? "No" : it.amoblado}</td>
-      <td>{it.pago === "Apto crédito" ? <b>Apto crédito</b> : it.pago === "Contado" ? "Contado (no apto)" : "Contado"}</td>
+      <td>{it.pago === "Apto crédito" ? <b>Apto crédito</b> : it.pago === "Contado" ? "Contado (no apto)" : <span className="c-mute" title="El aviso no dice si es apto crédito">No figura</span>}</td>
       <td>{it.antiguedad}</td>
       <td>{it.inmobiliaria}</td>
       <td style={{ whiteSpace: "nowrap" }}>
@@ -302,7 +331,18 @@ export default function BuscarPC() {
   const [abiertas, setAbiertas] = useState<Set<number>>(new Set());
   const [mapaOn, setMapaOn] = useState(false);
   const [panel, setPanel] = useState(false);
+  const [verId, setVerId] = useState<number | null>(null);
   const mapaRef = useRef<HTMLDivElement>(null);
+  const twRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { // el detalle desplegado usa el ancho visible de la tabla, no el ancho de las 20 columnas
+    const el = twRef.current;
+    if (!el) return;
+    const fijar = () => el.style.setProperty("--twv", `${el.clientWidth}px`);
+    fijar();
+    const ro = new ResizeObserver(fijar);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   useEffect(() => { const t = setTimeout(() => cambiar("qg", qg), 250); return () => clearTimeout(t); }, [qg]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (filtros.qg !== qg && !filtros.qg) setQg(""); }, [filtros.qg]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -418,10 +458,10 @@ export default function BuscarPC() {
         {mapaOn && (
           <div className="c-mapwrap" ref={mapaRef}>
             <MapaResultados pc puntos={mapa.data?.puntos || []} sinUbic={mapa.data?.sin_ubicacion || 0} ocultas={mapa.data?.sin_ubic_ocultas || 0}
-              abrir={(id) => { setAbiertas((s) => new Set(s).add(id)); setTimeout(() => document.querySelector(`[data-id="${id}"]`)?.scrollIntoView({ block: "center" }), 300); }} marcar={sel.alternar} />
+              abrir={setVerId} marcar={sel.alternar} />
           </div>
         )}
-        <div className="c-tw"><table>
+        <div className="c-tw" ref={twRef}><table>
           <thead><tr>
             <th className="c-ck"><input type="checkbox" title="Marcar todas las que se ven" checked={todasVisibles}
               onChange={(e) => { const ids = items.map((x) => x.id); if (e.target.checked) { sel.agregar.mutate(ids); toast(`${ids.length} marcadas`); } else { ids.forEach((id) => sel.ids.has(id) && sel.quitar.mutate(id)); toast("Desmarcadas"); } }} /></th>
@@ -445,6 +485,7 @@ export default function BuscarPC() {
         </table></div>
       </section>
       {panel && <PanelModal ids={sel.lista} cliente={cliente} cerrar={() => setPanel(false)} />}
+      {verId != null && <DetalleModal id={verId} dolar={dolar} toast={toast} cerrar={() => setVerId(null)} />}
     </main>
   );
 }
