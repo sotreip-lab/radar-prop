@@ -169,3 +169,14 @@ def test_sin_sesion_no_hay_datos(client, app_db, crear_usuario):
         assert client.post(ruta, json={}).status_code == 401
     for ruta in ("/estado", "/credito", "/clientes", "/mercado", "/captacion", "/historial/busquedas", "/excel"):
         assert client.get(ruta).status_code == 401
+
+
+def test_detalle_trae_ficha_whatsapp_y_excel_se_genera(client, app_db, crear_usuario):
+    _sembrar(app_db)
+    admin = _admin(client, crear_usuario)
+    pid = client.post("/propiedades/buscar", json={}, headers=admin).json()["items"][0]["id"]
+    d = client.get(f"/propiedades/{pid}", headers=admin).json()
+    assert d["ficha"].strip(), "el detalle tiene que traer la ficha para WhatsApp"
+    for fuente in ("BBP", "IBB"):
+        r = client.get(f"/excel?fuente={fuente}", headers=admin)
+        assert r.status_code == 200 and r.content[:2] == b"PK"
